@@ -1,21 +1,21 @@
-# Environnement
+# Python
 .venv/
+venv/
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
 .env
+.ipynb_checkpoints/
 
-# Data brutes uniquement — pas les modèles
+# Django
+db.sqlite3
+staticfiles/
+
+# Données brutes (à télécharger, voir README)
 data/raw/
 
-# Cache Python
-src/__pycache__/
-src/data/__pycache__/
-src/features/__pycache__/
-src/models/__pycache__/
-
-# Jupyter
-.ipynb_checkpoints/
+# Node
+node_modules/
+dist/
 
 # OS
 .DS_Store

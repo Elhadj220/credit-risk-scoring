@@ -1,15 +1,16 @@
-version: "3.8"
-
+# Environnement de développement : docker compose up
 services:
   backend:
     build: .
     ports:
       - "8000:8000"
-    volumes:
-      - .:/app
     environment:
-      - DEBUG=True
-    command: python manage.py runserver 0.0.0.0:8000
+      DEBUG: "True"
+      DATABASE_URL: sqlite:////data/db.sqlite3
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME:-admin}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:?Definir DJANGO_SUPERUSER_PASSWORD}
+    volumes:
+      - db:/data
 
   frontend:
     build: ./frontend
@@ -20,3 +21,6 @@ services:
       - /app/node_modules
     depends_on:
       - backend
+
+volumes:
+  db:

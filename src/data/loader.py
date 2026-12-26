@@ -3,17 +3,14 @@ import yaml
 import pandas as pd
 from pathlib import Path
 
-# Configuration du logger — standard en entreprise
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(message)s"
-)
 logger = logging.getLogger(__name__)
 
+ROOT = Path(__file__).resolve().parents[2]
 
-def load_config(config_path: str = "configs/config.yaml") -> dict:
+
+def load_config(config_path: Path | str = ROOT / "configs" / "config.yaml") -> dict:
     """Charge la configuration depuis le fichier YAML."""
-    with open(config_path, "r") as f:
+    with open(config_path, encoding="utf-8") as f:
         config = yaml.safe_load(f)
     logger.info(f"Configuration chargée depuis {config_path}")
     return config
@@ -26,7 +23,7 @@ def load_raw_data(config: dict) -> pd.DataFrame:
     Returns:
         pd.DataFrame: données brutes non modifiées
     """
-    raw_path = Path(config["data"]["raw_path"])
+    raw_path = ROOT / config["data"]["raw_path"]
 
     if not raw_path.exists():
         raise FileNotFoundError(f"Fichier introuvable : {raw_path}")

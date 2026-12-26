@@ -1,18 +1,16 @@
-# Image de base Python
 FROM python:3.13-slim
 
-# Répertoire de travail dans le conteneur
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
+ENV DATABASE_URL=sqlite:////data/db.sqlite3
 
-# Copie et installation des dépendances
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-prod.txt .
+RUN pip install --no-cache-dir -r requirements-prod.txt
 
-# Copie du code
 COPY . .
+RUN DEBUG=True python manage.py collectstatic --noinput \
+    && useradd --system app && mkdir -p /data && chown app /data
+USER app
 
-# Port exposé
 EXPOSE 8000
-
-# Commande de démarrage
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python create_admin.py && gunicorn api.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]

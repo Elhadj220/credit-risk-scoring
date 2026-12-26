@@ -1,22 +1,39 @@
 import { useState } from 'react'
-import { predict } from '../api/client'
+import { errorMessage, predict } from '../api/client'
+import { DEFAULT_VALUES, GROUPS, toFeatures } from '../features'
 import ResultCard from './ResultCard'
 
-const DEFAULT_VALUES = {
-  LIMIT_BAL: 50000, SEX: 2, EDUCATION: 2, MARRIAGE: 2, AGE: 35,
-  PAY_0: 0, PAY_2: 0, PAY_3: 0, PAY_4: 0, PAY_5: 0, PAY_6: 0,
-  BILL_AMT_MEAN: 10000, BILL_AMT_TREND: 0, BILL_AMT_MAX: 20000,
-  PAY_AMT_MEAN: 3000, PAY_RATIO: 0.3
+const INPUT_CLASS = 'w-full bg-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500'
+
+function Field({ field, value, onChange }) {
+  const { key, label, options, min, max, step = 'any' } = field
+  const props = {
+    id: key, value, required: true, className: INPUT_CLASS,
+    onChange: (e) => onChange(key, e.target.value),
+  }
+  return (
+    <div>
+      <label htmlFor={key} className="text-gray-300 text-sm mb-1 block">{label}</label>
+      {options ? (
+        <select {...props}>
+          {options.map(([code, text]) => <option key={code} value={code}>{text}</option>)}
+        </select>
+      ) : (
+        <input type="number" min={min} max={max} step={step} {...props} />
+      )}
+    </div>
+  )
 }
 
 export default function PredictForm() {
-  const [features, setFeatures] = useState(DEFAULT_VALUES)
-  const [result, setResult]     = useState(null)
-  const [loading, setLoading]   = useState(false)
-  const [error, setError]       = useState('')
+  const [values, setValues] = useState(DEFAULT_VALUES)
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const handleChange = (key, value) => {
-    setFeatures(prev => ({ ...prev, [key]: parseFloat(value) || 0 }))
+    setValues((prev) => ({ ...prev, [key]: value }))
+    setResult(null) // le résultat affiché ne correspondrait plus à la saisie
   }
 
   const handleSubmit = async (e) => {
@@ -24,56 +41,43 @@ export default function PredictForm() {
     setLoading(true)
     setError('')
     try {
-      const data = await predict(features)
-      setResult(data)
+      setResult(await predict(toFeatures(values)))
     } catch (err) {
-      setError('Erreur lors de la prédiction')
+      setResult(null)
+      setError(errorMessage(err, "L'analyse a échoué. Réessayez."))
     } finally {
       setLoading(false)
     }
   }
 
-  const fields = [
-    { key: 'LIMIT_BAL', label: 'Limite de crédit' },
-    { key: 'AGE', label: 'Âge' },
-    { key: 'PAY_0', label: 'Retard paiement (mois récent)' },
-    { key: 'PAY_2', label: 'Retard paiement (mois -2)' },
-    { key: 'BILL_AMT_MEAN', label: 'Solde moyen (6 mois)' },
-    { key: 'BILL_AMT_TREND', label: 'Tendance solde' },
-    { key: 'PAY_AMT_MEAN', label: 'Paiement moyen' },
-    { key: 'PAY_RATIO', label: 'Ratio paiement/solde' },
-  ]
-
   return (
     <div>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          {fields.map(({ key, label }) => (
-            <div key={key}>
-              <label className="text-gray-300 text-sm mb-1 block">{label}</label>
-              <input
-                type="number"
-                step="any"
-                value={features[key]}
-                onChange={e => handleChange(key, e.target.value)}
-                className="w-full bg-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {GROUPS.map(({ title, fields }) => (
+          <fieldset key={title}>
+            <legend className="text-white font-semibold mb-3">{title}</legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {fields.map((field) => (
+                <Field key={field.key} field={field} value={values[field.key]} onChange={handleChange} />
+              ))}
             </div>
-          ))}
-        </div>
+          </fieldset>
+        ))}
 
-        {error && <p className="text-red-400 text-sm">{error}</p>}
+        {error && <p role="alert" className="text-red-400 text-sm">{error}</p>}
 
         <button
           type="submit"
           disabled={loading}
           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50"
         >
-          {loading ? 'Analyse en cours...' : '🔍 Analyser le risque client'}
+          {loading ? 'Analyse en cours…' : 'Analyser le risque client'}
         </button>
       </form>
 
-      <ResultCard result={result} />
+      <div aria-live="polite">
+        <ResultCard result={result} />
+      </div>
     </div>
   )
 }
