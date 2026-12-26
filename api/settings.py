@@ -10,22 +10,41 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
+import sys
+from datetime import timedelta
 from pathlib import Path
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
+def env_list(name, default=''):
+    return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-!qbrv*86lgl#+5swy)4%5-r$uq$ly4ro7gj62s#tmsm5m+-stg'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Render définit RENDER=true : le mode debug n'y est donc jamais actif par oubli.
+DEBUG = os.environ.get('DEBUG', str('RENDER' not in os.environ)).lower() == 'true'
 
-ALLOWED_HOSTS = []
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('SECRET_KEY est obligatoire quand DEBUG=False.')
+    SECRET_KEY = 'cle-de-developpement-uniquement-ne-pas-utiliser-en-production'
+
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1')
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+MODEL_DIR = BASE_DIR / 'artifacts'
 
 
 # Application definition
@@ -37,14 +56,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'rest_framework',  # ← ajoute
-    'drf_spectacular',  # ← ajoute
-    'predictor',       # ← ajoute
+    'rest_framework',
+    'drf_spectacular',
+    'predictor',
     'corsheaders',
 ]
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # ← en premier obligatoire
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -53,11 +73,10 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "https://credit-risk-frontend-i78l.onrender.com",
-]
-
+CORS_ALLOWED_ORIGINS = env_list(
+    'CORS_ALLOWED_ORIGINS',
+    'http://localhost:5173,https://credit-risk-frontend-i78l.onrender.com',
+)
 
 ROOT_URLCONF = 'api.urls'
 
@@ -83,10 +102,9 @@ WSGI_APPLICATION = 'api.wsgi.application'
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=600
+    )
 }
 
 
@@ -125,10 +143,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Credit Risk Scoring API',
-    'DESCRIPTION': 'API de scoring de risque crédit basée sur un modèle ML Random Forest. ROC-AUC: 0.77',
+    'DESCRIPTION': 'API de scoring de risque crédit basée sur un modèle ML Random Forest.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
@@ -156,17 +175,14 @@ REST_FRAMEWORK = {
         'user': '100/hour',
         'anon': '10/hour',
     },
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',  # ← ici, pas dans THROTTLE_RATES
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
-from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(hours=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-import os
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-!qbrv*86lgl#+5swy)4%5-r$uq$ly4ro7gj62s#tmsm5m+-stg')
-ALLOWED_HOSTS = ['*']
+if 'test' in sys.argv:
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

@@ -1,0 +1,55 @@
+{
+  "threshold": 0.31,
+  "cross_validation_roc_auc": 0.7773,
+  "test": {
+    "threshold": 0.31,
+    "roc_auc": 0.7752,
+    "average_precision": 0.5524,
+    "precision": 0.3267,
+    "recall": 0.8357,
+    "confusion_matrix": {
+      "tn": 2387,
+      "fp": 2286,
+      "fn": 218,
+      "tp": 1109
+    }
+  },
+  "test_default_threshold": {
+    "threshold": 0.5,
+    "roc_auc": 0.7752,
+    "average_precision": 0.5524,
+    "precision": 0.514,
+    "recall": 0.5516,
+    "confusion_matrix": {
+      "tn": 3981,
+      "fp": 692,
+      "fn": 595,
+      "tp": 732
+    }
+  },
+  "baseline_roc_auc": 0.5,
+  "n_train": 24000,
+  "n_test": 6000,
+  "features": [
+    "LIMIT_BAL",
+    "SEX",
+    "EDUCATION",
+    "MARRIAGE",
+    "AGE",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT_MEAN",
+    "BILL_AMT_TREND",
+    "BILL_AMT_MAX",
+    "PAY_AMT_MEAN",
+    "PAY_RATIO"
+  ],
+  "versions": {
+    "python": "3.13.7",
+    "scikit-learn": "1.7.2"
+  }
+}

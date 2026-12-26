@@ -29,13 +29,13 @@ export default function ResultCard({ result }) {
         <div className="bg-gray-700 rounded-xl p-4 text-center col-span-2">
           <p className="text-gray-400 text-sm mb-1">Décision</p>
           <p className={`text-2xl font-bold ${result.prediction === 'défaut' ? 'text-red-400' : 'text-green-400'}`}>
-            {result.prediction === 'défaut' ? '⚠️ DÉFAUT PROBABLE' : '✅ CLIENT SAIN'}
+            {result.prediction === 'défaut' ? 'DOSSIER À EXAMINER' : 'RISQUE ACCEPTABLE'}
           </p>
         </div>
       </div>
 
       <p className="text-gray-500 text-xs mt-4 text-center">
-        Seuil de décision : {result.threshold} | Analysé par : {result.requested_by}
+        Seuil de décision : {(result.threshold * 100).toFixed(0)} % | Analysé par : {result.requested_by}
       </p>
     </div>
   )

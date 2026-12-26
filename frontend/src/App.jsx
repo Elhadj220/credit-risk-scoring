@@ -1,21 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { isAuthenticated, logout, setSessionExpiredHandler } from './api/client'
 import LoginForm from './components/LoginForm'
 import DashboardPage from './pages/DashboardPage'
 
 export default function App() {
-  const [isAuth, setIsAuth] = useState(
-    !!localStorage.getItem('access_token')
-  )
+  const [isAuth, setIsAuth] = useState(isAuthenticated)
 
-  const handleLogin = () => setIsAuth(true)
+  useEffect(() => setSessionExpiredHandler(() => setIsAuth(false)), [])
 
   const handleLogout = () => {
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
+    logout()
     setIsAuth(false)
   }
 
   return isAuth
     ? <DashboardPage onLogout={handleLogout} />
-    : <LoginForm onSuccess={handleLogin} />
+    : <LoginForm onSuccess={() => setIsAuth(true)} />
 }
