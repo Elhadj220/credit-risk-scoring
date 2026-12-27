@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { errorMessage, login } from '../api/client'
+import { demoEnabled, errorMessage, login, loginDemo } from '../api/client'
 
 export default function LoginForm({ onSuccess }) {
   const [username, setUsername] = useState('')
@@ -7,18 +7,22 @@ export default function LoginForm({ onSuccess }) {
   const [error, setError]       = useState('')
   const [loading, setLoading]   = useState(false)
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const connect = async (request, fallback) => {
     setLoading(true)
     setError('')
     try {
-      await login(username, password)
+      await request()
       onSuccess()
     } catch (err) {
-      setError(errorMessage(err, 'Identifiants incorrects'))
+      setError(errorMessage(err, fallback))
     } finally {
       setLoading(false)
     }
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    connect(() => login(username, password), 'Identifiants incorrects')
   }
 
   return (
@@ -63,6 +67,20 @@ export default function LoginForm({ onSuccess }) {
             {loading ? 'Connexion…' : 'Se connecter'}
           </button>
         </form>
+
+        {demoEnabled && (
+          <div className="mt-6 pt-6 border-t border-gray-700">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => connect(loginDemo, "La démonstration n'est pas disponible pour le moment.")}
+              className="w-full bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50"
+            >
+              Essayer la démo
+            </button>
+            <p className="text-gray-400 text-sm mt-2">Sans compte. Le premier chargement peut prendre une minute.</p>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -1,11 +1,20 @@
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.http import Http404
 from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .scoring import ModelUnavailable, get_scorer, risk_level
-from .serializers import ClientFeaturesSerializer, HealthSerializer, PredictionSerializer
+from .serializers import (
+    ClientFeaturesSerializer,
+    DemoTokenSerializer,
+    HealthSerializer,
+    PredictionSerializer,
+)
 
 
 class PredictView(APIView):
@@ -47,6 +56,33 @@ class PredictView(APIView):
             "risk_level": risk_level(score),
             "requested_by": request.user.username,
         })
+
+
+class DemoTokenView(APIView):
+    """Ouvre une session de démonstration sans mot de passe, si DEMO_ENABLED=true."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        summary="Ouvrir une session de démonstration",
+        request=None,
+        responses=DemoTokenSerializer,
+        tags=["Démonstration"],
+    )
+    def post(self, request):
+        if not settings.DEMO_ENABLED:
+            raise Http404
+        # Sans mot de passe utilisable, ce compte ne peut pas ouvrir l'administration.
+        user, created = get_user_model().objects.get_or_create(
+            username=settings.DEMO_USERNAME, defaults={"password": "!"}
+        )
+        if not created and (
+            user.is_staff or user.is_superuser or not user.is_active or user.has_usable_password()
+        ):
+            raise Http404  # ce nom appartient à un vrai compte : on n'en donne pas l'accès
+        refresh = RefreshToken.for_user(user)
+        return Response({"access": str(refresh.access_token), "refresh": str(refresh)})
 
 
 class HealthView(APIView):

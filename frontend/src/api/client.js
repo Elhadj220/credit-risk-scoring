@@ -42,12 +42,17 @@ client.interceptors.response.use(undefined, async (error) => {
   return client({ ...config, retried: true })
 })
 
-export const login = async (username, password) => {
+const openSession = async (path, credentials) => {
   logout() // un ancien jeton invalide ferait échouer la connexion
-  const { data } = await client.post('/token/', { username, password })
+  const { data } = await client.post(path, credentials)
   localStorage.setItem('access_token', data.access)
   localStorage.setItem('refresh_token', data.refresh)
 }
+
+export const login = (username, password) => openSession('/token/', { username, password })
+
+export const demoEnabled = import.meta.env.VITE_DEMO_ENABLED === 'true'
+export const loginDemo = () => openSession('/token/demo/')
 
 export const predict = async (features) => (await client.post('/predict/', features)).data
 

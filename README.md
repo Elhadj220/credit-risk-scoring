@@ -5,6 +5,7 @@ Estime la probabilité qu'un client d'une banque ne rembourse pas sa carte de cr
 ![CI](https://github.com/Elhadj220/credit-risk-scoring/actions/workflows/ci.yml/badge.svg)
 
 **[Application en ligne](https://credit-risk-frontend-i78l.onrender.com)** · **[Documentation de l'API](https://credit-risk-scoring-d8h6.onrender.com/api/docs/)**
+Cliquez sur **Essayer la démo** : aucun compte n'est nécessaire.
 (hébergement gratuit : la première requête peut prendre une minute)
 
 ![Interface d'analyse d'un client](docs/dashboard.png)
@@ -83,6 +84,8 @@ python -m src.models.train        # réentraîne et met à jour artifacts/
 | `CORS_ALLOWED_ORIGINS` | Origines du frontend | local et démo |
 | `DATABASE_URL` | PostgreSQL | SQLite local |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD` | Compte créé au déploiement | aucun |
+| `DEMO_ENABLED` | Accès de démonstration sans mot de passe ni droit d'administration | `false` |
+| `VITE_DEMO_ENABLED` | Bouton « Essayer la démo » dans l'interface | `true` en production |
 | `VITE_API_URL` | Adresse de l'API vue par l'interface | `http://127.0.0.1:8000/api` |
 
 ## Structure

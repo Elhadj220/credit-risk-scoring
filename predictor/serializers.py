@@ -50,3 +50,8 @@ class HealthSerializer(serializers.Serializer):
     status = serializers.CharField()
     model_loaded = serializers.BooleanField()
     threshold = serializers.FloatField(allow_null=True)
+
+
+class DemoTokenSerializer(serializers.Serializer):
+    access = serializers.CharField()
+    refresh = serializers.CharField()
