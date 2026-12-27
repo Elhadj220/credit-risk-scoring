@@ -2,7 +2,7 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from predictor.scoring import ModelUnavailable, get_scorer, risk_level
@@ -95,3 +95,44 @@ class ContractTest(SimpleTestCase):
     def test_risk_level_boundaries(self):
         self.assertEqual([risk_level(s) for s in (0.3, 0.31, 0.6, 0.61)],
                          ["faible", "moyen", "moyen", "élevé"])
+
+
+@override_settings(DEMO_ENABLED=True)
+class DemoAccessTest(TestCase):
+
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+
+    def open_demo(self):
+        return self.client.post("/api/token/demo/")
+
+    def test_disabled_by_default(self):
+        with override_settings(DEMO_ENABLED=False):
+            self.assertEqual(self.open_demo().status_code, 404)
+        self.assertFalse(User.objects.exists())
+
+    def test_demo_session_can_predict_and_be_renewed(self):
+        self.open_demo()
+        tokens = self.open_demo().data  # le second visiteur réutilise le même compte
+        self.assertEqual(User.objects.count(), 1)
+        renewed = self.client.post(
+            "/api/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        ).data
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {renewed['access']}")
+        response = self.client.post("/api/predict/", VALID_PAYLOAD, format="json")
+        self.assertEqual(response.status_code, 200)
+
+    def test_demo_account_has_no_password_and_no_admin_rights(self):
+        self.open_demo()
+        user = User.objects.get()
+        self.assertFalse(user.is_staff or user.is_superuser or user.has_usable_password())
+        for password in ("", "!"):
+            self.assertFalse(self.client.login(username=user.username, password=password))
+
+    def test_never_opens_a_real_account(self):
+        for fields in ({"password": "Motdepasse-reel-1"}, {"is_staff": True}, {"is_superuser": True}, {"is_active": False}):
+            with self.subTest(fields=fields):
+                User.objects.all().delete()
+                User.objects.create_user("visiteur-demo", **fields)
+                self.assertEqual(self.open_demo().status_code, 404)

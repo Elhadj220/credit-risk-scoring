@@ -78,6 +78,10 @@ CORS_ALLOWED_ORIGINS = env_list(
     'http://localhost:5173,https://credit-risk-frontend-i78l.onrender.com',
 )
 
+# Accès de démonstration sans mot de passe (POST /api/token/demo/), désactivé par défaut
+DEMO_ENABLED = os.environ.get('DEMO_ENABLED', 'false').lower() == 'true'
+DEMO_USERNAME = 'visiteur-demo'
+
 ROOT_URLCONF = 'api.urls'
 
 TEMPLATES = [
